@@ -45,7 +45,7 @@ services:
     environment:
       SECRET_KEY: ${SECRET_KEY:?defina SECRET_KEY}
       DEBUG: "False"
-      # Dominio publico da api + "api" (a Evolution chama o webhook por esse nome).
+      # Dominio publico da api.
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:?defina ALLOWED_HOSTS}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?defina CORS_ALLOWED_ORIGINS}
       CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:?defina CSRF_TRUSTED_ORIGINS}
@@ -57,7 +57,7 @@ services:
       DB_HOST: db
       DB_PORT: "3306"
       CELERY_BROKER_URL: redis://redis:6379/0
-      # Contador do throttle (banco 2: o 0 e o Celery, o 1 e a Evolution).
+      # Contador do throttle (banco 2: o 0 e o Celery).
       CACHE_REDIS_URL: redis://redis:6379/2
       # Igual ao PROXY_SEGREDO do front (openssl rand -hex 32).
       PROXY_SEGREDO: ${PROXY_SEGREDO:?defina PROXY_SEGREDO}
@@ -70,10 +70,6 @@ services:
       EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD}
       DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL}
       BOT_SERVICE_TOKEN: ${BOT_SERVICE_TOKEN}
-      EVOLUTION_API_URL: http://evolution-api:8080
-      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY}
-      EVOLUTION_INSTANCE: ${EVOLUTION_INSTANCE}
-      EVOLUTION_WEBHOOK_TOKEN: ${EVOLUTION_WEBHOOK_TOKEN}
 
   worker:
     build: .
@@ -104,9 +100,6 @@ services:
       EMAIL_HOST_USER: ${EMAIL_HOST_USER}
       EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD}
       DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL}
-      EVOLUTION_API_URL: http://evolution-api:8080
-      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY}
-      EVOLUTION_INSTANCE: ${EVOLUTION_INSTANCE}
 
   beat:
     build: .
@@ -129,38 +122,5 @@ services:
       DB_PORT: "3306"
       CELERY_BROKER_URL: redis://redis:6379/0
 
-  # --- Bot de WhatsApp (Evolution API, nao-oficial) ---
-  # Sem porta publica. Para conectar o numero (QR do WhatsApp) na primeira
-  # vez, use um tunel SSH ou de um dominio temporario ao servico no Coolify.
-  evolution-db:
-    image: postgres:15
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: evolution
-      POSTGRES_USER: evolution
-      POSTGRES_PASSWORD: ${EVOLUTION_POSTGRES_PASSWORD:?defina EVOLUTION_POSTGRES_PASSWORD}
-    volumes:
-      - evolution_pg_data:/var/lib/postgresql/data
-
-  evolution-api:
-    image: evoapicloud/evolution-api:latest
-    restart: unless-stopped
-    depends_on:
-      - evolution-db
-      - redis
-    expose:
-      - "8080"
-    environment:
-      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?defina EVOLUTION_API_KEY}
-      DATABASE_ENABLED: "true"
-      DATABASE_PROVIDER: postgresql
-      DATABASE_CONNECTION_URI: postgresql://evolution:${EVOLUTION_POSTGRES_PASSWORD}@evolution-db:5432/evolution
-      CACHE_REDIS_ENABLED: "true"
-      CACHE_REDIS_URI: redis://redis:6379/1
-    volumes:
-      - evolution_instances:/evolution/instances
-
 volumes:
   mysql_data:
-  evolution_pg_data:
-  evolution_instances:
